@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automated Tests — Memory Allocation Simulator</title>
+  <style>
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #060b17; color: #e6edf8; padding: 32px; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    p.sub { color: #7f90b0; margin: 0 0 22px; }
+    .summary { display: inline-flex; gap: 12px; align-items: center; padding: 14px 20px; border-radius: 14px; font-weight: 700; font-size: 18px; margin-bottom: 24px; }
+    .summary.pass { background: rgba(16,185,129,.15); border: 1px solid rgba(16,185,129,.4); color: #34d399; }
+    .summary.fail { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.4); color: #f87171; }
+    .group { background: #0e1830; border: 1px solid rgba(148,163,184,.14); border-radius: 14px; padding: 16px 20px; margin-bottom: 14px; }
+    .group h2 { font-size: 15px; margin: 0 0 10px; color: #93c5fd; }
+    .t { display: flex; gap: 10px; padding: 5px 0; font-size: 13.5px; border-top: 1px solid rgba(148,163,184,.08); }
+    .t:first-of-type { border-top: none; }
+    .ok { color: #34d399; font-weight: 700; width: 46px; }
+    .bad { color: #f87171; font-weight: 700; width: 46px; }
+    .err { color: #fca5a5; font-family: Consolas, monospace; font-size: 12px; margin-left: 56px; }
+    a { color: #60a5fa; }
+  </style>
+</head>
+<body>
+  <h1>Automated Test Results</h1>
+  <p class="sub">Dynamic Partition Memory Allocation Simulator — memory engine tests (all four algorithms, deallocation, merging, fragmentation, statistics, reset). <a href="../index.html">← Back to simulator</a></p>
+  <div id="out"></div>
+  <script src="../engine.js"></script>
+  <script src="engine.test.js"></script>
+  <script>
+    const s = window.TEST_SUMMARY;
+    const out = document.getElementById('out');
+    const groups = {};
+    s.results.forEach((r) => (groups[r.group] = groups[r.group] || []).push(r));
+    let html = `<div class="summary ${s.failed ? 'fail' : 'pass'}">${s.failed ? '✖' : '✔'} ${s.passed} / ${s.total} tests passed</div>`;
+    Object.keys(groups).forEach((g) => {
+      html += `<div class="group"><h2>${g}</h2>` + groups[g].map((r) =>
+        `<div class="t"><span class="${r.ok ? 'ok' : 'bad'}">${r.ok ? 'PASS' : 'FAIL'}</span><span>${r.name.replace(/</g, '&lt;')}</span></div>` +
+        (r.ok ? '' : `<div class="err">${r.error.replace(/</g, '&lt;')}</div>`)).join('') + '</div>';
+    });
+    out.innerHTML = html;
+  </script>
+</body>
+</html>

@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Dynamic Partition Memory Allocation Simulator — First Fit, Best Fit, Worst Fit and Next Fit with live memory visualization." />
+  <title>Dynamic Partition Memory Allocation Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Crect x='6' y='9' width='8' height='14' rx='2' fill='%23fff'/%3E%3Crect x='16' y='9' width='4' height='14' rx='1' fill='%2393c5fd'/%3E%3Crect x='22' y='9' width='4' height='14' rx='1' fill='%2334d399'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="not-initialized">
+
+  <!-- ================= SVG ICON LIBRARY (used with <use href="#i-...">) ================= -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></symbol>
+    <symbol id="i-process" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3M12 15h6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
+    <symbol id="i-frag" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke-dasharray="3 2"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke-dasharray="3 2"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6" rx="1"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-merge" viewBox="0 0 24 24"><path d="M8 6l4-4 4 4M12 2v10.3a4 4 0 0 1-1.2 2.8L4 22M20 22l-5-5"/></symbol>
+    <symbol id="i-first" viewBox="0 0 24 24"><path d="M5 4v16M19 12H9M13 8l-4 4 4 4"/></symbol>
+    <symbol id="i-best" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-worst" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/></symbol>
+    <symbol id="i-pie" viewBox="0 0 24 24"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></symbol>
+    <symbol id="i-graduation" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></symbol>
+  </svg>
+
+  <div class="app">
+    <!-- ================================ SIDEBAR ================================ -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-logo"><span></span><span></span><span></span></div>
+        <div class="brand-text">
+          <strong>MemSim</strong>
+          <small>Dynamic Partition Simulator</small>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <p class="nav-label">Overview</p>
+        <a href="#dashboard" class="nav-link active" data-section="dashboard"><svg class="icon"><use href="#i-dashboard"/></svg>Dashboard</a>
+        <p class="nav-label">Simulation</p>
+        <a href="#setup" class="nav-link" data-section="setup"><svg class="icon"><use href="#i-chip"/></svg>Memory Setup</a>
+        <a href="#processes" class="nav-link" data-section="processes"><svg class="icon"><use href="#i-process"/></svg>Processes</a>
+        <a href="#allocation" class="nav-link" data-section="allocation"><svg class="icon"><use href="#i-play"/></svg>Allocate / Release</a>
+        <a href="#memory-map" class="nav-link" data-section="memory-map"><svg class="icon"><use href="#i-layers"/></svg>Memory Map</a>
+        <p class="nav-label">Analysis</p>
+        <a href="#fragmentation" class="nav-link" data-section="fragmentation"><svg class="icon"><use href="#i-frag"/></svg>Fragmentation</a>
+        <a href="#compare" class="nav-link" data-section="compare"><svg class="icon"><use href="#i-compare"/></svg>Compare Algorithms</a>
+        <a href="#activity" class="nav-link" data-section="activity"><svg class="icon"><use href="#i-list"/></svg>Activity History <span class="nav-badge" id="navLogCount">0</span></a>
+        <a href="#guide" class="nav-link" data-section="guide"><svg class="icon"><use href="#i-book"/></svg>User Guide</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="project-card">
+          <svg class="icon"><use href="#i-graduation"/></svg>
+          <div>
+            <strong>Operating Systems Project</strong>
+            <small>University of Lahore · Software Engineering</small>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- ================================ MAIN ================================ -->
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="sidebarToggle" aria-label="Open menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <div class="topbar-title">
+          <h1>Dynamic Partition Memory Allocation Simulator</h1>
+          <p>First Fit · Best Fit · Worst Fit · Next Fit</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="pill pill-muted" id="memStatusPill"><span class="dot"></span><span>Not initialized</span></span>
+          <span class="pill pill-algo" id="topAlgoChip" data-tip="Currently selected allocation algorithm"><svg class="icon"><use href="#i-first"/></svg><span>First Fit</span></span>
+          <button class="btn btn-ghost btn-sm" id="helpBtn"><svg class="icon"><use href="#i-help"/></svg><span class="hide-sm">Help</span></button>
+          <button class="btn btn-danger btn-sm" id="resetBtnTop"><svg class="icon"><use href="#i-reset"/></svg><span class="hide-sm">Reset</span></button>
+        </div>
+      </header>
+
+      <main class="content">
+
+        <!-- ============================ DASHBOARD ============================ -->
+        <section id="dashboard" class="section">
+          <div class="welcome-banner" id="welcomeBanner">
+            <div class="welcome-text">
+              <span class="eyebrow"><svg class="icon"><use href="#i-sparkles"/></svg>Welcome, first-time user</span>
+              <h2>Learn how an operating system shares memory between processes</h2>
+              <p>Follow the five steps below. Every block you see on screen is the <b>real</b> state of the simulated memory, updated after each operation.</p>
+              <ol class="steps-inline">
+                <li><span>1</span>Initialize memory</li>
+                <li><span>2</span>Create processes</li>
+                <li><span>3</span>Choose an algorithm</li>
+                <li><span>4</span>Allocate memory</li>
+                <li><span>5</span>Terminate &amp; observe merging</li>
+              </ol>
+            </div>
+            <button class="icon-btn welcome-close" id="welcomeDismiss" aria-label="Hide welcome message"><svg class="icon"><use href="#i-x"/></svg></button>
+          </div>
+
+          <!-- Empty state shown before memory is initialized -->
+          <div class="empty-hero" id="emptyState">
+            <div class="empty-illustration">
+              <div class="ghost-bar"><span></span><span></span><span></span><span></span></div>
+            </div>
+            <h2>No memory has been initialized yet</h2>
+            <p>Start by entering the total memory capacity, or load a ready-made sample scenario to see the simulator in action.</p>
+            <div class="empty-actions">
+              <button class="btn btn-primary" id="emptyInitBtn"><svg class="icon"><use href="#i-chip"/></svg>Initialize 1024 KB</button>
+              <button class="btn btn-ghost" id="emptyScenarioBtn"><svg class="icon"><use href="#i-sparkles"/></svg>Browse sample scenarios</button>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <div>
+              <h2>Memory Statistics</h2>
+              <p>Updated automatically after every operation.</p>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon blue"><svg class="icon"><use href="#i-chip"/></svg></div>
+              <div class="stat-body">
+                <span class="stat-label">Total Memory Capacity</span>
+                <strong class="stat-value" id="statTotal">—</strong>
+                <span class="stat-sub">Size entered at initialization</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon violet"><svg class="icon"><use href="#i-box"/></svg></div>
+              <div class="stat-body">
+                <span class="stat-label">Allocated Memory</span>
+                <strong class="stat-value" id="statAllocated">—</strong>
+                <span class="stat-sub">Used by processes in memory</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon green"><svg class="icon"><use href="#i-layers"/></svg></div>
+              <div class="stat-body">
+                <span class="stat-label">Available Free Memory</span>
+                <strong class="stat-value" id="statFree">—</strong>
+                <span class="stat-sub">Sum of all free blocks</span>
+              </div>
+            </div>
+            <div class="stat-card stat-util">
+              <div class="ring" id="utilRing" style="--p:0"><span id="statUtil">0%</span></div>
+              <div class="stat-body">
+                <span class="stat-label">Memory Utilization <i class="tip" data-tip="Memory Utilization (%) = (Allocated Memory ÷ Total Memory) × 100">?</i></span>
+                <strong class="stat-value small" id="statUtilFormula">—</strong>
+                <span class="stat-sub">(Allocated ÷ Total) × 100</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon teal"><svg class="icon"><use href="#i-frag"/></svg></div>
+              <div class="stat-body">
+                <span class="stat-label">Free Blocks <i class="tip" data-tip="Number of separate (non-contiguous) free memory areas, also called holes.">?</i></span>
+                <strong class="stat-value" id="statFreeBlocks">—</strong>
+                <span class="stat-sub chips-line" id="statFreeSizes">No free blocks</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon amber"><svg class="icon"><use href="#i-process"/></svg></div>
+              <div class="stat-body">
+                <span class="stat-label">Active Processes</span>
+                <strong class="stat-value" id="statActive">—</strong>
+                <span class="stat-sub" id="statWaiting">0 waiting for memory</span>
+              </div>
+            </div>
+            <div class="stat-card" id="statStatusCard">
+              <div class="stat-icon slate" id="statStatusIcon"><svg class="icon"><use href="#i-zap"/></svg></div>
+              <div class="stat-body">
+                <span class="stat-label">Last Allocation Status</span>
+                <strong class="stat-value small" id="statStatus">No attempts yet</strong>
+                <span class="stat-sub" id="statStatusSub">Success: 0 · Failed: 0</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon pink"><svg class="icon"><use href="#i-gauge"/></svg></div>
+              <div class="stat-body">
+                <span class="stat-label">External Fragmentation <i class="tip" data-tip="Share of free memory that is NOT in the largest free block: (1 − Largest Free ÷ Total Free) × 100. 0% means all free memory is in one piece.">?</i></span>
+                <strong class="stat-value" id="statFrag">—</strong>
+                <div class="mini-meter"><span id="statFragBar" style="width:0%"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card dash-map">
+            <div class="card-head">
+              <h3><svg class="icon"><use href="#i-layers"/></svg>Memory at a glance</h3>
+              <a href="#memory-map" class="link">Open detailed memory map →</a>
+            </div>
+            <div class="mem-bar mem-bar-sm" id="dashMemBar"></div>
+          </div>
+        </section>
+
+        <!-- ============================ MEMORY SETUP ============================ -->
+        <section id="setup" class="section">
+          <div class="section-head">
+            <div>
+              <span class="step-tag">Step 1</span>
+              <h2>Memory Initialization</h2>
+              <p>Enter the total size of main memory (RAM) available to processes.</p>
+            </div>
+          </div>
+          <div class="grid grid-setup">
+            <div class="card">
+              <div class="card-head"><h3><svg class="icon"><use href="#i-chip"/></svg>Initialize Memory</h3></div>
+              <form id="initForm" novalidate>
+                <label class="field">
+                  <span class="field-label">Total memory capacity <em>(KB)</em></span>
+                  <div class="input-group">
+                    <input type="text" inputmode="numeric" id="capacityInput" placeholder="e.g. 1024" autocomplete="off" />
+                    <span class="suffix">KB</span>
+                  </div>
+                  <span class="field-error" id="capacityError" role="alert"></span>
+                  <span class="field-hint">Whole number between 1 and 1,048,576 KB.</span>
+                </label>
+                <div class="quick-values">
+                  <span>Quick values:</span>
+                  <button type="button" class="chip" data-cap="256">256 KB</button>
+                  <button type="button" class="chip" data-cap="512">512 KB</button>
+                  <button type="button" class="chip" data-cap="1000">1000 KB</button>
+                  <button type="button" class="chip" data-cap="1024">1024 KB</button>
+                  <button type="button" class="chip" data-cap="2048">2048 KB</button>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary" id="initBtn"><svg class="icon"><use href="#i-check"/></svg>Initialize Memory</button>
+                  <button type="button" class="btn btn-outline-danger" id="resetBtn"><svg class="icon"><use href="#i-reset"/></svg>Reset Simulation</button>
+                </div>
+              </form>
+              <div class="capacity-box" id="capacityBox">
+                <div>
+                  <span class="muted">Current capacity</span>
+                  <strong id="capacityDisplay">Not initialized</strong>
+                </div>
+                <div>
+                  <span class="muted">Address range</span>
+                  <strong id="addressRange" class="mono">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" id="scenarioCard">
+              <div class="card-head">
+                <h3><svg class="icon"><use href="#i-sparkles"/></svg>Sample Scenarios</h3>
+                <span class="muted small">Loads a ready-made memory state for demonstration</span>
+              </div>
+              <div class="scenario-list" id="scenarioList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================ PROCESSES ============================ -->
+        <section id="processes" class="section">
+          <div class="section-head">
+            <div>
+              <span class="step-tag">Step 2</span>
+              <h2>Process Management</h2>
+              <p>Create processes with a unique ID and the amount of memory each one needs.</p>
+            </div>
+          </div>
+          <div class="grid grid-proc">
+            <div class="card">
+              <div class="card-head"><h3><svg class="icon"><use href="#i-plus"/></svg>Create Process</h3></div>
+              <form id="processForm" novalidate>
+                <label class="field">
+                  <span class="field-label">Process ID <i class="tip" data-tip="A unique name for the process, such as P1. Letters, digits, - and _ only.">?</i></span>
+                  <input type="text" id="pidInput" placeholder="e.g. P1" maxlength="12" autocomplete="off" />
+                  <span class="field-error" id="pidError" role="alert"></span>
+                </label>
+                <label class="field">
+                  <span class="field-label">Memory required <em>(KB)</em></span>
+                  <div class="input-group">
+                    <input type="text" inputmode="numeric" id="sizeInput" placeholder="e.g. 200" autocomplete="off" />
+                    <span class="suffix">KB</span>
+                  </div>
+                  <span class="field-error" id="sizeError" role="alert"></span>
+                </label>
+                <button type="submit" class="btn btn-primary btn-block" id="addProcessBtn"><svg class="icon"><use href="#i-plus"/></svg>Add Process</button>
+                <p class="form-note" id="processNote">Initialize memory first to create processes.</p>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3><svg class="icon"><use href="#i-process"/></svg>Created Processes <span class="count-badge" id="processCount">0</span></h3>
+                <span class="legend-inline"><span class="status waiting">Waiting</span> = not yet in memory · <span class="status allocated">Allocated</span> = in memory</span>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead><tr><th>Process</th><th>Size</th><th>Status</th><th>Memory Block</th><th class="right">Actions</th></tr></thead>
+                  <tbody id="processTableBody"></tbody>
+                </table>
+                <div class="table-empty" id="processEmpty">
+                  <svg class="icon"><use href="#i-process"/></svg>
+                  <p>No processes yet. Use the form to create one.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================ ALLOCATION ============================ -->
+        <section id="allocation" class="section">
+          <div class="section-head">
+            <div>
+              <span class="step-tag">Step 3 &amp; 4</span>
+              <h2>Choose an Algorithm &amp; Allocate Memory</h2>
+              <p>The selected algorithm decides <b>which free block</b> a process is placed in.</p>
+            </div>
+          </div>
+
+          <div class="algo-grid" id="algoGrid" role="radiogroup" aria-label="Allocation algorithm">
+            <label class="algo-card" data-algo="first">
+              <input type="radio" name="algorithm" value="first" checked />
+              <div class="algo-icon"><svg class="icon"><use href="#i-first"/></svg></div>
+              <h4>First Fit</h4>
+              <p>Scans from address 0 and takes the <b>first</b> free block that is big enough.</p>
+              <span class="algo-tag">Fastest search</span>
+            </label>
+            <label class="algo-card" data-algo="best">
+              <input type="radio" name="algorithm" value="best" />
+              <div class="algo-icon"><svg class="icon"><use href="#i-best"/></svg></div>
+              <h4>Best Fit</h4>
+              <p>Checks <b>all</b> free blocks and takes the <b>smallest</b> one that fits.</p>
+              <span class="algo-tag">Least leftover</span>
+            </label>
+            <label class="algo-card" data-algo="worst">
+              <input type="radio" name="algorithm" value="worst" />
+              <div class="algo-icon"><svg class="icon"><use href="#i-worst"/></svg></div>
+              <h4>Worst Fit</h4>
+              <p>Checks <b>all</b> free blocks and takes the <b>largest</b> one.</p>
+              <span class="algo-tag">Largest leftover</span>
+            </label>
+            <label class="algo-card" data-algo="next">
+              <input type="radio" name="algorithm" value="next" />
+              <div class="algo-icon"><svg class="icon"><use href="#i-next"/></svg></div>
+              <h4>Next Fit</h4>
+              <p>Like First Fit, but <b>continues</b> from where the last Next Fit search stopped, wrapping around.</p>
+              <span class="algo-tag" id="nextFitTag">Pointer at 0 KB</span>
+            </label>
+          </div>
+
+          <div class="grid grid-alloc">
+            <div class="card">
+              <div class="card-head"><h3><svg class="icon"><use href="#i-play"/></svg>Allocate Memory</h3></div>
+              <form id="allocForm" novalidate>
+                <label class="field">
+                  <span class="field-label">Process to allocate</span>
+                  <select id="allocProcessSelect"></select>
+                  <span class="field-hint">Only processes that are waiting (not yet in memory) are listed.</span>
+                </label>
+                <div class="algo-summary">
+                  <span class="muted">Algorithm:</span>
+                  <strong id="allocAlgoLabel">First Fit</strong>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="allocateBtn"><svg class="icon"><use href="#i-play"/></svg>Allocate Memory</button>
+              </form>
+
+              <div class="divider"></div>
+
+              <div class="card-head"><h3><svg class="icon"><use href="#i-stop"/></svg>Terminate Process (Deallocate)</h3></div>
+              <form id="deallocForm" novalidate>
+                <label class="field">
+                  <span class="field-label">Allocated process</span>
+                  <select id="deallocSelect"></select>
+                  <span class="field-hint">Terminating releases its memory and merges neighbouring free blocks.</span>
+                </label>
+                <button type="submit" class="btn btn-warning btn-block" id="terminateBtn"><svg class="icon"><use href="#i-stop"/></svg>Terminate &amp; Release Memory</button>
+              </form>
+            </div>
+
+            <div class="card result-card">
+              <div class="card-head">
+                <h3><svg class="icon"><use href="#i-list"/></svg>Result &amp; Step-by-Step Explanation</h3>
+              </div>
+              <div id="resultPanel" class="result-panel">
+                <div class="result-empty">
+                  <svg class="icon"><use href="#i-info"/></svg>
+                  <p>Allocate or terminate a process to see exactly which memory blocks were examined and why a block was chosen.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================ MEMORY MAP ============================ -->
+        <section id="memory-map" class="section">
+          <div class="section-head">
+            <div>
+              <h2>Memory Visualization</h2>
+              <p>Each rectangle is a real memory block. Width is proportional to size. Hover a block for details.</p>
+            </div>
+            <div class="legend">
+              <span><i class="sw sw-alloc"></i>Allocated</span>
+              <span><i class="sw sw-free"></i>Free</span>
+              <span><i class="sw sw-new"></i>Just allocated</span>
+              <span><i class="sw sw-ptr"></i>Next Fit pointer</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="mem-visual">
+              <div class="mem-bar" id="memBar"></div>
+              <div class="mem-scale" id="memScale"></div>
+            </div>
+            <div class="mem-empty" id="memEmpty">Memory is not initialized. The memory map will appear here.</div>
+          </div>
+
+          <div class="grid grid-map">
+            <div class="card">
+              <div class="card-head"><h3><svg class="icon"><use href="#i-list"/></svg>Memory Block Table</h3><span class="muted small">Address order (low → high)</span></div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead><tr><th>#</th><th>Start</th><th>End</th><th>Size</th><th>Status</th></tr></thead>
+                  <tbody id="blockTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="stack">
+              <div class="card">
+                <div class="card-head"><h3><svg class="icon"><use href="#i-process"/></svg>Active Processes <span class="count-badge" id="activeCount">0</span></h3></div>
+                <div class="table-wrap">
+                  <table class="table">
+                    <thead><tr><th>Process</th><th>Address Range</th><th>Size</th><th class="right">Action</th></tr></thead>
+                    <tbody id="activeTableBody"></tbody>
+                  </table>
+                  <div class="table-empty" id="activeEmpty"><p>No process is currently in memory.</p></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h3><svg class="icon"><use href="#i-layers"/></svg>Free Memory Blocks <span class="count-badge green" id="freeCount">0</span></h3></div>
+                <div class="free-list" id="freeBlocksList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================ FRAGMENTATION ============================ -->
+        <section id="fragmentation" class="section">
+          <div class="section-head">
+            <div>
+              <h2>External Fragmentation</h2>
+              <p>Free memory can exist but be useless if it is broken into small, separated pieces.</p>
+            </div>
+            <button class="btn btn-ghost" id="fragDemoBtn"><svg class="icon"><use href="#i-sparkles"/></svg>Load fragmentation demo</button>
+          </div>
+          <div class="grid grid-frag">
+            <div class="card frag-gauge-card">
+              <div class="gauge" id="fragGauge" style="--p:0">
+                <div class="gauge-inner">
+                  <strong id="fragPercent">0%</strong>
+                  <span id="fragLevel">No data</span>
+                </div>
+              </div>
+              <div class="frag-facts" id="fragFacts"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3><svg class="icon"><use href="#i-info"/></svg>What is happening in memory?</h3></div>
+              <div id="fragExplain" class="frag-explain"></div>
+              <div class="concept-box">
+                <strong>Concept:</strong> External fragmentation happens when the <em>total</em> free memory is large enough
+                for a process, but no <em>single contiguous</em> free block is large enough. Dynamic partitioning needs a
+                process to be stored in one continuous block, so the request fails. Merging adjacent free blocks after a
+                process terminates helps reduce this problem.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================ COMPARISON ============================ -->
+        <section id="compare" class="section">
+          <div class="section-head">
+            <div>
+              <h2>Algorithm Comparison</h2>
+              <p>See how the four strategies differ — in theory and on <b>your current memory</b>.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3><svg class="icon"><use href="#i-book"/></svg>Quick Comparison</h3></div>
+            <div class="table-wrap">
+              <table class="table compare-table">
+                <thead><tr><th>Algorithm</th><th>Where the search starts</th><th>Block chosen</th><th>Blocks examined</th><th>Advantage</th><th>Disadvantage</th></tr></thead>
+                <tbody>
+                  <tr><td><b class="c-first">First Fit</b></td><td>Address 0 every time</td><td>First block that fits</td><td>Until a fit is found</td><td>Simple and fast</td><td>Small unusable holes collect near the beginning of memory</td></tr>
+                  <tr><td><b class="c-best">Best Fit</b></td><td>Address 0</td><td>Smallest block that fits</td><td>All blocks</td><td>Least memory left over; keeps large holes for large processes</td><td>Slower; creates many tiny holes</td></tr>
+                  <tr><td><b class="c-worst">Worst Fit</b></td><td>Address 0</td><td>Largest free block</td><td>All blocks</td><td>Leftover hole is large and may still be useful</td><td>Quickly uses up large holes, so big processes may fail later</td></tr>
+                  <tr><td><b class="c-next">Next Fit</b></td><td>Where the previous Next Fit allocation ended (wraps around)</td><td>First block that fits after the pointer</td><td>Until a fit is found</td><td>Spreads allocations evenly across memory</td><td>May skip a good hole located before the pointer</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-head"><h3><svg class="icon"><use href="#i-help"/></svg>What-if: where would each algorithm place a process?</h3></div>
+              <form id="whatIfForm" class="inline-form" novalidate>
+                <div class="input-group">
+                  <input type="text" inputmode="numeric" id="whatIfSize" placeholder="Process size, e.g. 150" autocomplete="off" />
+                  <span class="suffix">KB</span>
+                </div>
+                <button type="submit" class="btn btn-primary">Preview</button>
+              </form>
+              <span class="field-error" id="whatIfError"></span>
+              <p class="muted small">This is only a preview. Memory is not changed.</p>
+              <div class="whatif-results" id="whatIfResults"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3><svg class="icon"><use href="#i-compare"/></svg>Run all waiting processes with each algorithm</h3></div>
+              <p class="muted small">Copies the current memory four times and allocates every waiting process (in creation order) using each algorithm. Your real memory is not changed.</p>
+              <button class="btn btn-primary" id="runCompareBtn"><svg class="icon"><use href="#i-play"/></svg>Run comparison</button>
+              <div class="compare-results" id="compareResults"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================ ACTIVITY ============================ -->
+        <section id="activity" class="section">
+          <div class="section-head">
+            <div>
+              <h2>Activity History</h2>
+              <p>A timestamped record of every operation in this session.</p>
+            </div>
+            <div class="btn-row">
+              <select id="logFilter" class="select-sm" aria-label="Filter activity">
+                <option value="all">All activity</option>
+                <option value="init">Initialization &amp; reset</option>
+                <option value="create">Process creation</option>
+                <option value="algo">Algorithm selection</option>
+                <option value="success">Successful allocations</option>
+                <option value="fail">Failed allocations</option>
+                <option value="terminate">Termination &amp; deallocation</option>
+                <option value="merge">Block merging</option>
+              </select>
+              <button class="btn btn-ghost btn-sm" id="clearLogBtn"><svg class="icon"><use href="#i-trash"/></svg>Clear</button>
+            </div>
+          </div>
+          <div class="card">
+            <ul class="log-list" id="logList"></ul>
+            <div class="table-empty" id="logEmpty"><svg class="icon"><use href="#i-clock"/></svg><p>No activity yet.</p></div>
+          </div>
+        </section>
+
+        <!-- ============================ GUIDE ============================ -->
+        <section id="guide" class="section">
+          <div class="section-head">
+            <div>
+              <h2>User Guide &amp; Key Concepts</h2>
+              <p>Everything you need to operate the simulator without technical help.</p>
+            </div>
+          </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-head"><h3><svg class="icon"><use href="#i-book"/></svg>How to use the simulator</h3></div>
+              <ol class="guide-steps">
+                <li><b>Initialize memory.</b> In <em>Memory Setup</em>, type a capacity such as 1024 and press <em>Initialize Memory</em>. Memory starts as one big free block.</li>
+                <li><b>Create processes.</b> In <em>Processes</em>, enter an ID (P1, P2…) and a size in KB, then press <em>Add Process</em>. New processes are <em>Waiting</em>.</li>
+                <li><b>Choose an algorithm.</b> Click one of the four algorithm cards.</li>
+                <li><b>Allocate.</b> Pick a waiting process and press <em>Allocate Memory</em>. The result panel explains every block that was checked.</li>
+                <li><b>Terminate.</b> Pick an allocated process and press <em>Terminate</em>. Its block becomes free and merges with free neighbours.</li>
+                <li><b>Observe.</b> Watch the memory map, statistics, fragmentation gauge and activity history update automatically.</li>
+                <li><b>Experiment.</b> Load a sample scenario and try the same processes with different algorithms.</li>
+              </ol>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3><svg class="icon"><use href="#i-info"/></svg>Glossary</h3></div>
+              <dl class="glossary">
+                <dt>Dynamic partitioning</dt><dd>Memory is divided into partitions of exactly the size each process asks for, created when the process is loaded.</dd>
+                <dt>Free block (hole)</dt><dd>A continuous area of memory that no process is using.</dd>
+                <dt>Allocation</dt><dd>Giving a process a part of a free block. The rest of the block stays free as a smaller hole.</dd>
+                <dt>Deallocation</dt><dd>Releasing a process's memory when it terminates, so others can use it.</dd>
+                <dt>Merging (coalescing)</dt><dd>Joining a newly freed block with free blocks directly before or after it, forming one larger hole.</dd>
+                <dt>External fragmentation</dt><dd>Enough free memory exists in total, but it is split into pieces that are each too small.</dd>
+                <dt>Next Fit pointer</dt><dd>The address where the last Next Fit allocation ended; the next Next Fit search begins there.</dd>
+                <dt>Utilization</dt><dd>(Allocated memory ÷ Total memory) × 100.</dd>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <footer class="footer">
+          <div>
+            <strong>Dynamic Partition Memory Allocation Simulator</strong>
+            <span>Operating Systems · Department of Software Engineering · University of Lahore</span>
+          </div>
+          <div class="team">
+            <span>Noor Fatima <em>70182042</em></span>
+            <span>Minahil Fatima <em>70180807</em></span>
+            <span>Qandeel Akram <em>70180401</em></span>
+            <span class="muted">Submitted to: Hina Idrees</span>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Floating tooltip for memory blocks -->
+  <div class="block-tooltip" id="blockTooltip" role="tooltip"></div>
+
+  <!-- Confirmation dialog -->
+  <div class="modal-overlay" id="modalOverlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-icon" id="modalIcon"><svg class="icon"><use href="#i-alert"/></svg></div>
+      <h3 id="modalTitle">Are you sure?</h3>
+      <p id="modalMessage"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="modalCancel">Cancel</button>
+        <button class="btn btn-danger" id="modalConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
